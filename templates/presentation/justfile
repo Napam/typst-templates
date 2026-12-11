@@ -1,4 +1,4 @@
-# Typst document template task runner
+# Presentation template task runner
 # Usage: just <recipe>    Run: just --list
 
 # ── Settings ──────────────────────────────────────────────
@@ -12,7 +12,7 @@ src := "example.typ"
 
 # ── Recipes ───────────────────────────────────────────────
 
-# Build the document to PDF
+# Build the presentation to PDF
 build file=src:
     typst compile "{{file}}"
 

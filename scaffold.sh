@@ -8,7 +8,7 @@ BRANCH="main"
 # ── Detect local vs remote mode ─────────────────────────────
 # When run from a git clone, templates/ exists nearby. When piped via curl | bash, we download from GitHub.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd 2> /dev/null || echo "")"
-if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/templates" ]]; then
+if [[ -n "$SCRIPT_DIR" && -d "$SCRIPT_DIR/templates" && -f "$SCRIPT_DIR/scaffold.sh" ]]; then
     MODE="local"
 else
     MODE="remote"
@@ -40,7 +40,7 @@ Run locally (from a clone):
 Run via curl (no clone needed):
   curl -fsSL https://raw.githubusercontent.com/Napam/typst-templates/main/scaffold.sh | bash -s my-project
 USAGE
-    exit 1
+    exit "${1:-1}"
 }
 
 # ── Shared helpers ───────────────────────────────────────────
@@ -73,6 +73,26 @@ TOML
 do_scaffold() {
     local source_dir="$1"
     local repo_root="${2:-}"
+
+    # Fail before touching TARGET if the template is incomplete.
+    for required in template.typ example.typ justfile; do
+        if [[ ! -f "$source_dir/$required" ]]; then
+            echo "Error: template at '$source_dir' is missing '$required'." >&2
+            exit 1
+        fi
+    done
+    if [[ ! -d "$source_dir/fonts" ]]; then
+        echo "Error: template at '$source_dir' is missing 'fonts/'." >&2
+        exit 1
+    fi
+    if [[ -n "$repo_root" ]]; then
+        for link in "$source_dir/fonts/"*; do
+            if [[ ! -d "$repo_root/fonts/$(basename "$link")" ]]; then
+                echo "Error: font '$(basename "$link")' not found in repository fonts/." >&2
+                exit 1
+            fi
+        done
+    fi
 
     mkdir -p "$TARGET"
 
@@ -110,6 +130,11 @@ do_scaffold() {
 
 # ── Args ─────────────────────────────────────────────────────
 [[ $# -lt 1 ]] && usage
+
+case "$1" in
+    -h|--help) usage 0 ;;
+    -*) echo "Error: unknown option '$1'" >&2; usage 1 ;;
+esac
 
 TARGET="$1"
 TEMPLATE="${2:-document}"

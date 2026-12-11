@@ -83,7 +83,7 @@
     title: title,
     author: author,
     keywords: keywords,
-    date: if date != none { date } else { auto },
+    date: if type(date) == datetime { date } else { auto },
   )
 
   set page(
@@ -92,7 +92,7 @@
     margin: page-margin,
     numbering: "1",
   )
-  // Bundled font: Atkinson Hyperlegible Next (via TYPST_FONT_PATHS)
+  // Bundled font: PT Sans (via TYPST_FONT_PATHS)
   set text(
     size: body-size,
     font: body-font,

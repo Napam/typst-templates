@@ -73,7 +73,7 @@
     title: title,
     author: author,
     keywords: keywords,
-    date: if date != none { date } else { auto },
+    date: if type(date) == datetime { date } else { auto },
   )
 
   set page(
