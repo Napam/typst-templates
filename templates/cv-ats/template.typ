@@ -1,38 +1,47 @@
-// =============================================================================
-// ATS-friendly CV layout — single-column, no images, no icons, no decorative
-// elements, plain text flow.  Optimized for machine parsing.
+// ── ATS-friendly CV layout ─────────────────────────────────────────────
+// Single-column, no images, no icons, no decorative elements, plain text
+// flow. Optimized for machine parsing.
 //
 // Font: PT Sans (bundled in ./fonts via TYPST_FONT_PATHS)
-// =============================================================================
 
-// ---- Constants ----
+// ── Constants ────────────────────────────────────────────────────────
 
+#let body-font = "PT Sans"
+#let page-margin = 2.75cm
 #let body-size = 10pt
 #let label-size = 11pt
+// ATS runs one step smaller than the designed CV (name 18 vs 20,
+// section 13 vs 14): dense plain text parses and scans better at 10pt.
 #let name-size = 18pt
+#let section-size = 13pt
+#let section-tracking = 0.5pt
 #let meta-color = luma(100)
+#let entry-spacing = 1.85em
+#let header-gap = 0.8em
+#let header-below = 1.6em
 
-// ---- Skills ----
+// ── Skills ───────────────────────────────────────────────────────────
 
 // Bold label on its own line, followed by a plain comma-separated skill list.
 #let skill-category(
   name: "",
   skills: (),
 ) = {
-  block(below: 1.5em, {
+  block(below: entry-spacing, {
     text(size: label-size, weight: "bold", name)
     linebreak()
     text(size: body-size, skills.join(", "))
   })
 }
 
-// ---- Entries (work experience / education) ----
+// ── Entries (work experience / education) ────────────────────────────
 
 // Shared base for education and work experience entries.
 // Single-column stacked layout — critical for ATS parsing.
 // Title and subtitle (company/institution) on the same line, separated by a
 // comma — the most universally recognized pattern for ATS parsers.  Avoids
 // em-dashes/en-dashes which some older systems mis-parse.
+// Entries stay on one page: a split entry strands the title or the date line.
 #let _entry(
   title: "",
   subtitle: "",
@@ -40,30 +49,26 @@
   location: "",
   description: [],
 ) = {
-  block(below: 2em, breakable: true, {
+  block(below: entry-spacing, breakable: false, {
     // Title line (e.g. "Fullstack Developer & Technical Lead, IslandGarden")
     {
-      set par(justify: false)
       text(size: label-size, weight: "bold", title)
       if subtitle != "" {
         text(size: label-size, ", ")
         text(size: label-size, emph(subtitle))
       }
     }
-    v(-0.5em)
-    // Metadata line: "August 2023 - May 2026 | Bergen"
-    // Uses ASCII hyphen-minus and single-space pipes for maximum ATS compat.
-    {
-      set par(justify: false)
-      text(size: body-size, fill: meta-color, {
-        dates
-        if location != "" {
-          " | "
-          location
-        }
-      })
+    // Metadata line: "August 2023 - May 2026 | Bergen".  Built from the
+    // non-empty parts so a missing date never leaves a leading " | ".
+    let meta = (dates, location).filter(part => part != "").join(" | ")
+    if meta != "" {
+      v(-0.5em)
+      // Uses ASCII hyphen-minus and single-space pipes for maximum ATS compat.
+      text(size: body-size, fill: meta-color, meta)
+      parbreak()
+    } else {
+      parbreak()
     }
-    parbreak()
     text(size: body-size, description)
   })
 }
@@ -128,7 +133,7 @@
   phone-label: "Phone",
   email-label: "Email",
 ) = {
-  block(below: 1.75em, breakable: false, {
+  block(below: entry-spacing, breakable: false, {
     text(size: label-size, weight: "bold", name)
     v(-0.25em)
     text(size: body-size, fill: meta-color, {
@@ -147,7 +152,7 @@
   })
 }
 
-// ---- Header ----
+// ── Header ───────────────────────────────────────────────────────────
 
 // Full-width single-column header.  No profile image, no icons.
 // Contacts are pipe-separated on one line — most ATS parsers handle this well,
@@ -158,18 +163,15 @@
   subtitle: [],
   contacts: (),
 ) = {
-  block(below: 8pt, {
-    set par(justify: false)
+  block(below: header-gap, {
     text(size: name-size, weight: "bold", name)
   })
 
-  block(below: 8pt, {
-    set par(justify: false)
+  block(below: header-gap, {
     text(size: label-size, subtitle)
   })
 
-  block(below: 16pt, {
-    set par(justify: false)
+  block(below: header-below, {
     text(
       size: body-size,
       fill: meta-color,
@@ -186,7 +188,7 @@
   })
 }
 
-// ---- Show-rule wrapper ----
+// ── Show-rule wrapper ────────────────────────────────────────────────
 
 // Document metadata, page settings, font, heading styles.
 #let cv(
@@ -198,9 +200,10 @@
     title: "CV - " + name,
     author: name,
     keywords: keywords,
+    date: none,
   )
   set page(
-    margin: 2.75cm,
+    margin: page-margin,
     footer: context {
       let current = counter(page).get().first()
       let total = counter(page).final().first()
@@ -209,8 +212,10 @@
     },
   )
   // Bundled font: PT Sans (via TYPST_FONT_PATHS)
-  set text(size: label-size, font: "PT Sans", lang: lang, hyphenate: false)
-  set par(justify: true)
+  set text(size: body-size, font: body-font, lang: lang, hyphenate: false)
+  // No hyphenation, so justification has nowhere to borrow width and produces
+  // loose word gaps.  Ragged right reads better and parses the same.
+  set par(justify: false)
 
   // Normalize en-dashes and em-dashes to ASCII hyphen-minus.  ATS regex
   // patterns for date ranges (e.g. "2023 - 2026") reliably match hyphens but
@@ -223,7 +228,7 @@
   // `text()`, so that the heading element itself is emitted to the PDF.  Typst
   // maps heading elements to /H1 structure tags — these help ATS parsers
   // segment the CV into sections.
-  show heading.where(level: 1): set text(size: 13pt, weight: "bold", tracking: 0.5pt)
+  show heading.where(level: 1): set text(size: section-size, weight: "bold", tracking: section-tracking)
   show heading.where(level: 1): it => {
     v(1.0em)
     upper(it)

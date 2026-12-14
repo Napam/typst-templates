@@ -24,6 +24,6 @@ watch file=src:
 fonts:
     typst fonts
 
-# Clean generated PDFs
+# Remove all PDFs
 clean:
     rm -f *.pdf

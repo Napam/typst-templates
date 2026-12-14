@@ -3,7 +3,7 @@
 
 templates := "templates/document templates/cv-pretty templates/cv-ats templates/presentation"
 
-# Build example.pdf for every template (parallel)
+# Build committed example PDFs for every template (parallel)
 build:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -32,6 +32,13 @@ build:
         # replay output prefixed with template name
         sed "s/^/  [${names[$i]}] /" "$tmpdir/${names[$i]}.log"
     done
+    # The presentation template also commits a copy with the speaker notes panel.
+    if just --justfile templates/presentation/justfile --working-directory templates/presentation notes; then
+        echo "✔ presentation (notes)"
+    else
+        echo "✘ presentation (notes) (failed)"
+        rc=1
+    fi
     exit $rc
 
 # Symlink .hooks/pre-commit into .git/hooks so it runs on every commit
@@ -41,7 +48,7 @@ setup-githook:
     chmod +x .git/hooks/pre-commit
     @echo "✔ git pre-commit hook installed"
 
-# Remove all generated PDFs across every template
+# Remove all PDFs across every template
 clean:
     #!/usr/bin/env bash
     set -euo pipefail

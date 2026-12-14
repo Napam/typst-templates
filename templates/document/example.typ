@@ -3,7 +3,7 @@
 #show: template-base.with(
   title: "Template Style Guide",
   author: "Natsuki Subaru",
-  date: datetime.today(),
+  date: datetime(year: 2026, month: 1, day: 1),
   keywords: ("typst", "template", "example"),
   show-header: true,
 )
@@ -39,7 +39,7 @@ Steps to use this template:
 + Import `template.typ` into your document
 + Call `template-base` with `title`, `author`, and `keywords`
 + Write your content using standard Typst markup
-+ Compile with `typst compile example.typ`
++ Build the PDF with `just build`
 
 == Blockquote
 
@@ -96,9 +96,9 @@ A comparison of page layout parameters:
   caption: [An example figure slot for diagrams or images.],
 )
 
-= Conclusion
+== Conclusion
 
 #lorem(25)
 
-This example covers headings at three levels, inline styles (*bold*, _italic_, `code`), ordered and unordered lists, a
-blockquote, a code block, a table, and a figure placeholder --- all rendered with the template's default styling.
+This example covers headings at two levels, inline styles (*bold*, _italic_, `code`), ordered and unordered lists, a
+blockquote, a code block, a table, and a figure placeholder, all rendered with the template's default styling.

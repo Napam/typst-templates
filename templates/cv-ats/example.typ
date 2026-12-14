@@ -150,6 +150,7 @@ Experienced in mentoring engineers and leading complex migrations with patience 
 #reference-entry(
   name: "Mitsuha Miyamizu",
   phone: "+81 (577) 32-0987",
+  email: "mitsuha@musubi-analytics.com",
   description: [
     Co-founder of Musubi Analytics. Collaborated closely on the temporal data pipeline and real-time event processing
     systems.

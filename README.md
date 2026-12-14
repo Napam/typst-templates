@@ -22,11 +22,12 @@ This creates a self-contained project with bundled fonts:
 
 ```
 my-project/
-├── fonts/          Atkinson Hyperlegible Next
+├── fonts/          Bundled fonts (per template)
 ├── template.typ    The template (yours to tweak)
 ├── main.typ        Your document (start writing here)
 ├── justfile        just build / just watch
-└── typst.toml      Project root marker (for editor integration)
+├── typst.toml      Project root marker (for editor integration)
+└── ...             Extra template files (e.g. icons/, profile.png), if any
 ```
 
 Then:
@@ -41,9 +42,23 @@ The available templates are:
 | Name         | Description                                                                         |
 | ------------ | ----------------------------------------------------------------------------------- |
 | document     | The default template. This template is for general documents                        |
-| presentation | Template to make presentations (like Beamer in LaTeX )                              |
+| presentation | Template to make presentations (like Beamer in LaTeX), with speaker notes support   |
 | cv-ats       | ATS optimized CV template                                                           |
 | cv-pretty    | Template for pretty looking CV intended for people to read, but not as ATS friendly |
+
+### Presentation speaker notes
+
+The `presentation` template has `#speaker-note[...]` for notes that never appear on the slide:
+
+```typst
+#import "template.typ": (template-base, speaker-note)
+
+= My slide
+Visible content.
+#speaker-note[Remind the audience of the deadline. Time check: 10 minutes left.]
+```
+
+`just notes` compiles a presenter copy: a doubled-width PDF with the slide on the left half and its notes on the right. Notes are clipped to the panel, so keep each slide's notes short enough to fit. In this repo that file is `example-with-notes.pdf`, committed next to `example.pdf`; scaffolded projects name it `presenter.pdf`. Open it in a presenter tool that shows the slide half full-screen on the audience display and the full page on yours: the audience sees only the slide, while you see the notes. The justfile stops at building the PDF, so use whichever tool you have.
 
 ### From a local clone
 
@@ -68,14 +83,14 @@ to scaffold into a non-empty directory.
 ## Why would this be better than global templates?
 
 I could put typst template files at `{data-dir}/typst/packages/local`, then I
-could import "globally". To me things brings some issues:
+could import "globally". To me this brings some issues:
 
-1. If I updated the template, old files changes could possibly change in
-   appearance on recompilation.
+1. If I update the template, existing documents can change appearance on
+   recompilation.
 
 2. It requires me to have the templates "installed" in my environment
 
-3. Available fonts varies across environments. Meaning templates may break.
+3. Available fonts vary across environments, so templates may break.
 
 This solution "bundles" everything I need for a typst project into a single directory,
 making it way more reproducible.
@@ -105,14 +120,32 @@ typst-templates/
 │       ├── fonts/                  Symlinks → ../../fonts/<font-dir>
 │       ├── template.typ            Template source
 │       ├── example.typ             Example document that uses the template
+│       ├── example.pdf             Built example, committed with the source
 │       └── justfile                Build runner (works in-repo and scaffolded)
+├── .hooks/
+│   └── pre-commit                  Rebuilds examples and stages the PDFs
+├── justfile                        Root runner: build, clean, setup-githook
 ├── scaffold.sh                     Project scaffolder (local + remote modes)
 └── README.md
 ```
 
+The presentation template also commits `example-with-notes.pdf`, the same
+example built with the speaker notes panel, so you can preview the presenter
+layout on GitHub. Scaffolded projects name that generated file `presenter.pdf`
+instead.
+
+After cloning, run `just setup-githook` once. It symlinks `.hooks/pre-commit`
+into `.git/hooks/`, so every commit rebuilds the template examples and stages
+the regenerated `example*.pdf` files. The hook refuses to run when `templates/`,
+`fonts/` or the root `justfile` have unstaged changes, because it builds the
+working tree and the commit only contains the index, so those PDFs would not
+match the committed source. `just clean` removes every PDF, including the
+committed examples; `just build` regenerates them.
+
 Each template's `fonts/` directory contains **symlinks** to the shared `fonts/`
-at the repo root. This means the in-repo template directory mirrors the structure
-of a scaffolded project both use `export TYPST_FONT_PATHS := "fonts"` in the justfile.
+at the repo root. This means the in-repo template directory mirrors the
+structure of a scaffolded project, and both use
+`export TYPST_FONT_PATHS := "fonts"` in the justfile.
 
 ### Adding a new template
 
@@ -138,14 +171,17 @@ of a scaffolded project both use `export TYPST_FONT_PATHS := "fonts"` in the jus
 ### How fonts work
 
 Fonts live in `fonts/` at the repo root. Each template symlinks only the fonts it
-needs into its own `fonts/` directory. When scaffolding, `cp -RL` dereferences
-these symlinks so the output project gets real copies.
+needs into its own `fonts/` directory. When scaffolding, the symlinks are
+dereferenced so the output project gets real copies.
 
 The symlink path is always `../../../fonts/<font-dir>` (three levels up from
 `templates/<name>/fonts/`).
 
-If a symlink is broken (target font directory doesn't exist), `just build` will
-fail immediately in the template directory, you catch the problem at dev time.
+If a symlink is broken (target font directory doesn't exist), `typst` still
+exits 0. It prints `warning: unknown font family: ...` and renders with a
+fallback font, so `just build` produces a PDF with the wrong typeface instead
+of failing. Check the build output for that warning after touching fonts or
+symlinks.
 
 ### How `scaffold.sh` works
 
@@ -161,10 +197,13 @@ modes:
 
 1. Validates the target (may be an existing directory, including `.`; warns and
    prompts if non-empty) and the template name.
-2. Copies fonts via `cp -RL` (dereferences symlinks into real files).
+2. Copies the fonts the template needs (symlinks are dereferenced into real
+   files).
 3. Copies `template.typ` as-is and `example.typ` as `main.typ`.
 4. Rewrites the justfile: `src` → `"main.typ"`.
-5. Creates `typst.toml` a project root marker for editor integration.
+5. Creates `typst.toml`, a project root marker for editor integration.
+6. Copies any extra files from the template directory (e.g. `icons/`,
+   `profile.png`). Build output (`*.pdf`) is not copied.
 
 ### Justfile conventions
 
@@ -179,10 +218,14 @@ The `TYPST_FONT_PATHS` environment variable is Typst's official mechanism for
 additional font directories. The justfile exports it so that `typst compile` and
 `typst watch` find the bundled fonts without system installation.
 
+The presentation justfile adds `notes-pdf`, the output of `just notes`: in this
+repo it is `example-with-notes.pdf`, and scaffolded projects rewrite it to
+`presenter.pdf`.
+
 #### Editor integration (optional)
 
 The env var covers `just build` and `just watch`, but your editor's language
-server and preview tools run outside of `just` they won't see
+server and preview tools run outside of `just`, so they won't see
 `TYPST_FONT_PATHS` unless you configure them separately.
 
 <details>

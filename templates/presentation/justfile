@@ -10,6 +10,9 @@ export TYPST_FONT_PATHS := "fonts"
 # Default source file to compile
 src := "example.typ"
 
+# Presenter copy: doubled width, slide left, notes right
+notes-pdf := "example-with-notes.pdf"
+
 # ── Recipes ───────────────────────────────────────────────
 
 # Build the presentation to PDF
@@ -20,10 +23,14 @@ build file=src:
 watch file=src:
     typst watch "{{file}}"
 
+# Build the presenter PDF: slide left, speaker notes right
+notes file=src:
+    typst compile --input notes=true "{{file}}" "{{notes-pdf}}"
+
 # List available fonts (useful for debugging)
 fonts:
     typst fonts
 
-# Clean generated PDFs
+# Remove all PDFs
 clean:
     rm -f *.pdf

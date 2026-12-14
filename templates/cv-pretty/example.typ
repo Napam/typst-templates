@@ -140,7 +140,7 @@
 #reference-entry(
   name: "Gojo Satoru",
   phone: "+81 (3) 1000-0006",
-  email: "On request",
+  email: "gojo.satoru@jujutsu.com",
   description: [
     CTO at Jujutsu Systems. Direct manager for 3+ years. Can speak to system design expertise and technical leadership
     across distributed platforms.
@@ -150,7 +150,7 @@
 #reference-entry(
   name: "Mitsuha Miyamizu",
   phone: "+81 (577) 32-0987",
-  email: "your@name.com",
+  email: "mitsuha@musubi-analytics.com",
   description: [
     Co-founder of Musubi Analytics. Collaborated closely on the temporal data pipeline and real-time event processing
     systems.

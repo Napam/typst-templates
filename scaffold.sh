@@ -54,9 +54,16 @@ copy_justfile() {
     local dest_justfile="$2"
     sed \
         -e 's|^src := "example.typ"|src := "main.typ"|' \
+        -e 's|^notes-pdf := "example-with-notes.pdf"|notes-pdf := "presenter.pdf"|' \
         "$src_justfile" > "$dest_justfile"
     if ! grep -q 'src := "main.typ"' "$dest_justfile"; then
         echo "Error: failed to rewrite src in justfile" >&2
+        exit 1
+    fi
+    # Only the presentation template has a notes build.
+    if grep -q '^notes-pdf := ' "$src_justfile" &&
+        ! grep -q 'notes-pdf := "presenter.pdf"' "$dest_justfile"; then
+        echo "Error: failed to rewrite notes-pdf in justfile" >&2
         exit 1
     fi
 }
@@ -68,6 +75,19 @@ create_typst_toml() {
 # Editors (e.g. tinymist) use this file to detect the project root,
 # which ensures relative font paths in ./fonts/ resolve correctly.
 TOML
+}
+
+copy_entry() {
+    local src="$1"
+    local dest="$2"
+    # Scaffolding into the template dir itself must not delete the source.
+    if [[ "$src" -ef "$dest" ]]; then
+        return 0
+    fi
+    # Replace the destination. Copying a directory into an existing directory
+    # nests it (fonts/fonts) and leaves stale files behind.
+    rm -rf "$dest"
+    cp -RL "$src" "$dest"
 }
 
 do_scaffold() {
@@ -100,6 +120,7 @@ do_scaffold() {
         # Remote mode: symlinks in the template point outside the tarball and
         # are broken. Instead, copy the actual font directories from the repo's
         # top-level fonts/ dir, using the symlink names to know which ones.
+        rm -rf "$TARGET/fonts"
         mkdir -p "$TARGET/fonts"
         for link in "$source_dir/fonts/"*; do
             local name
@@ -109,7 +130,7 @@ do_scaffold() {
     else
         # Local mode: dereference symlinks (-RL) so the scaffolded project
         # gets real font files and is fully self-contained.
-        cp -RL "$source_dir/fonts" "$TARGET/fonts"
+        copy_entry "$source_dir/fonts" "$TARGET/fonts"
     fi
 
     cp "$source_dir/template.typ" "$TARGET/template.typ"
@@ -122,9 +143,9 @@ do_scaffold() {
         local base
         base="$(basename "$entry")"
         case "$base" in
-            fonts | template.typ | example.typ | example.pdf | justfile) continue ;;
+            fonts | template.typ | example.typ | *.pdf | justfile) continue ;;
         esac
-        cp -RL "$entry" "$TARGET/$base"
+        copy_entry "$entry" "$TARGET/$base"
     done
 }
 

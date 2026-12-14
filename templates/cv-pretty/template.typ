@@ -1,21 +1,31 @@
-// =============================================================================
-// Designed (human-friendly) CV layout — multi-column grids, profile image,
-// inline SVG icons, styled skill tag boxes. Optimized for visual appeal.
+// ── Designed (human-friendly) CV layout ──────────────────────────────
+// Multi-column grids, profile image, inline SVG icons, styled skill tag
+// boxes. Optimized for visual appeal.
 //
 // Font: PT Sans (bundled in ./fonts via TYPST_FONT_PATHS)
 // Icons: ./icons/*.svg (phone, email, location, github, linkedin, website, calendar)
-// =============================================================================
 
+// ── Constants ────────────────────────────────────────────────────────
 
+#let body-font = "PT Sans"
+#let page-margin = 2cm  // tighter than the document: the entry grid needs the width
 #let body-size = 10pt
 #let label-size = 11pt
+// The designed CV runs one step larger than the ATS one (name 20 vs 18,
+// section 14 vs 13): the extra rank is part of the visual layout.
+#let name-size = 20pt
+#let section-size = 14pt
 #let tag-size = 9pt
 #let text-color = luma(40)
 #let meta-color = luma(100)
 #let tag-fill = luma(240)
-#let entry-columns = (3fr, 9fr)
+// The left column must hold the longest contact value next to its icon:
+// "mitsuha@musubi-analytics.com" measures 4.84 cm at 10 pt, plus a 9 pt icon.
+#let entry-columns = (4.5fr, 9fr)
 #let entry-gutter = 1.5em
 #let entry-spacing = 1.85em
+#let icon-height = 12pt
+#let meta-icon-height = 9pt
 
 #let tag(name) = box(
   fill: tag-fill,
@@ -35,19 +45,17 @@
   skills: (),
 ) = {
   block(below: 1.5em, breakable: false, grid(
-    columns: (1fr, 3fr),
-    column-gutter: 1.5em,
+    columns: entry-columns,
+    column-gutter: entry-gutter,
     {
       set par(justify: false)
-      text(size: body-size, weight: "bold", name)
+      text(size: label-size, weight: "semibold", name)
     },
     skill-tags(skills),
   ))
 }
 
-// ---- Icons ----
-
-#let icon-height = 12pt
+// ── Icons ────────────────────────────────────────────────────────────
 
 #let icon(name, height: icon-height, shift: none, fill: none) = {
   let s = if shift != none { shift } else { (height - 0.7em) / 2 }
@@ -67,10 +75,8 @@
   h(3pt)
 }
 
-// Shared base for education and work experience entries.
+// Shared base for education, work experience and selected-project entries.
 // 2-column grid: metadata left, bold title + description right.
-// Mirrors the selected-project-entry pattern so work-experience and education
-// entries share the same visual rhythm.
 #let _entry(
   title: "",
   organization: "",
@@ -83,16 +89,18 @@
     gutter: entry-gutter,
     {
       set par(justify: false)
+      // Dates wrap only at spaces; an e-mail is never hyphenated.
+      set text(hyphenate: false)
       stack(
         spacing: 6.0pt,
-        text(size: label-size, weight: "semibold", organization),
+        // One step under the role: the role is the rank that should read
+        // first in this row.
+        text(size: body-size, weight: "semibold", organization),
         v(0.75em),
         text(size: body-size, fill: meta-color, dates),
         if location != "" {
-          text(size: body-size, fill: meta-color, {
-            icon("location", height: 9pt, fill: meta-color)
-            location
-          })
+          text(size: body-size, fill: meta-color,
+            box[#icon("location", height: meta-icon-height, fill: meta-color)#location])
         },
       )
     },
@@ -144,9 +152,12 @@
   let desc = {
     description
     if skills.len() > 0 {
-      v(4pt)
-      text(weight: "semibold", fill: meta-color, skills-label + ": ")
-      skill-tags(skills)
+      // Keep the label with its tags when the entry is split across pages.
+      block(breakable: false)[
+        #v(4pt)
+        #text(weight: "semibold", fill: meta-color, skills-label + ": ")
+        #skill-tags(skills)
+      ]
     }
   }
   _entry(
@@ -171,20 +182,17 @@
     gutter: entry-gutter,
     {
       set par(justify: false)
+      set text(hyphenate: false)
       stack(
         spacing: 6.0pt,
         text(size: label-size, weight: "semibold", name),
         if phone != "" {
-          text(size: body-size, fill: meta-color, {
-            icon("phone", height: 9pt, fill: meta-color)
-            phone
-          })
+          text(size: body-size, fill: meta-color,
+            box[#icon("phone", height: meta-icon-height, fill: meta-color)#phone])
         },
         if email != "" {
-          text(size: body-size, fill: meta-color, {
-            icon("email", height: 9pt, fill: meta-color)
-            email
-          })
+          text(size: body-size, fill: meta-color,
+            box[#icon("email", height: meta-icon-height, fill: meta-color)#email])
         },
       )
     },
@@ -203,7 +211,7 @@
   profile-image: none,
 ) = {
   let left-content = [
-    #heading(depth: 1, name)
+    #heading(depth: 1, text(size: name-size, name))
     #v(-0.75em)
     #text(weight: "medium", size: 12pt, subtitle)
 
@@ -219,7 +227,7 @@
         .join(h(12pt))
     )
 
-    = #summary-heading
+    #if summary-heading != "" [= #summary-heading]
 
     #introduction
   ]
@@ -250,9 +258,10 @@
     title: "CV - " + name,
     author: name,
     keywords: keywords,
+    date: none,
   )
   set page(
-    margin: 2cm,
+    margin: page-margin,
     footer: context {
       let current = counter(page).get().first()
       let total = counter(page).final().first()
@@ -261,10 +270,12 @@
     },
   )
   // Bundled font: PT Sans (via TYPST_FONT_PATHS)
-  set text(size: label-size, font: "PT Sans", lang: lang, fill: text-color)
+  set text(size: body-size, font: body-font, lang: lang, fill: text-color)
   set par(justify: true)
 
-  // Add breathing room before each section heading (level 1).
+  // Add breathing room before each section heading (level 1). The size is
+  // absolute, so it overrides Typst's built-in 1.4em heading scale.
+  show heading.where(level: 1): set text(size: section-size)
   show heading.where(level: 1): it => {
     v(0.3em)
     it
